@@ -218,3 +218,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Photobooth photos
+photos/
+
+# Google Drive credentials and authentication
+secrets/
+token.json
+**/token.json
+credentials.json
+client_secret*.json
+.env
+.env.*
+
+# Python virtual environments
+.venv/
+*.py[cod]

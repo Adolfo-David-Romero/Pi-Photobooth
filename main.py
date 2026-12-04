@@ -287,7 +287,7 @@ class Photobooth(QMainWindow):
                     "AfRange": controls.AfRangeEnum.Normal,
                     "AeEnable": True,
                     "AwbEnable": True,
-                    "AwbMode": controls.AwbModeEnum.Indoor,
+                    "AwbMode": controls.AwbModeEnum.Auto,
                     "Brightness": 0.0,
                     "Contrast": 1.0,
                     "Saturation": 1.0,
@@ -295,6 +295,7 @@ class Photobooth(QMainWindow):
                 }
             )
 
+            print(self.camera.camera_configuration())
             print("Camera initialized successfully!")
 
         except Exception as error:
