@@ -3,6 +3,7 @@ import os
 from datetime import datetime
 
 from picamera2 import Picamera2
+from libcamera import controls
 from PIL import Image
 
 from PyQt6.QtWidgets import (
@@ -278,6 +279,21 @@ class Photobooth(QMainWindow):
 
             self.camera.configure(camera_config)
             self.camera.start()
+
+            # Camera Settings
+            self.camera.set_controls(
+                {
+                    "AfMode": controls.AfModeEnum.Continuous,
+                    "AfRange": controls.AfRangeEnum.Normal,
+                    "AeEnable": True,
+                    "AwbEnable": True,
+                    "AwbMode": controls.AwbModeEnum.Indoor,
+                    "Brightness": 0.0,
+                    "Contrast": 1.0,
+                    "Saturation": 1.0,
+                    "Sharpness": 1.2,
+                }
+            )
 
             print("Camera initialized successfully!")
 
