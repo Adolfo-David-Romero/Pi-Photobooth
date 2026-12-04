@@ -19,6 +19,9 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont, QImage, QPixmap
 
+from google_drive import upload_photo
+import threading
+
 # ----------------------------------
 # Configuration
 # ----------------------------------
@@ -233,6 +236,11 @@ class CameraScreen(QWidget):
             # Save image
             image = Image.fromarray(frame)
             image.save(filepath, quality=95)
+
+            # Upload photo to Google Drive in the background
+            threading.Thread(
+                target=upload_photo, args=(os.path.abspath(filepath),), daemon=True
+            ).start()
 
             self.status.setText(f"Photo saved: {filename}")
 
