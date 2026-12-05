@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QStackedWidget,
+    QComboBox,
 )
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont, QImage, QPixmap
@@ -73,6 +74,29 @@ QPushButton:pressed {
 QPushButton:disabled {
     background-color: #777777;
     color: #cccccc;
+}
+
+QComboBox {
+    background-color: #292929;
+    color: white;
+    border: 2px solid #e8a0bf;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 45px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #292929;
+    color: white;
+    selection-background-color: #e8a0bf;
+    selection-color: #181818;
+    font-size: 18px;
 }
 """
 
@@ -151,20 +175,20 @@ class FilterScreen(QWidget):
         self.selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.selection_label.setFont(QFont("Arial", 18, QFont.Weight.Bold))
 
-        # Filter buttons
-        filter_layout = QHBoxLayout()
-        filter_layout.setSpacing(20)
+        # Filter dropdown
+        self.filter_dropdown = QComboBox()
+        self.filter_dropdown.setMinimumHeight(65)
+        self.filter_dropdown.setFont(QFont("Arial", 18))
 
-        self.original_button = QPushButton("ORIGINAL")
-        self.original_button.setMinimumSize(200, 75)
-        self.original_button.clicked.connect(lambda: self.set_filter("original"))
+        self.filter_dropdown.addItem("Original", "original")
+        self.filter_dropdown.addItem("Rio", "rio")
+        self.filter_dropdown.addItem("Y2K Dream", "y2k")
+        self.filter_dropdown.addItem("Disposable Camera", "disposable")
+        self.filter_dropdown.addItem("VHS", "vhs")
+        self.filter_dropdown.addItem("Cyberpop", "cyberpop")
+        self.filter_dropdown.addItem("Black & White", "bw")
 
-        self.rio_button = QPushButton("RIO")
-        self.rio_button.setMinimumSize(200, 75)
-        self.rio_button.clicked.connect(lambda: self.set_filter("rio"))
-
-        filter_layout.addWidget(self.original_button)
-        filter_layout.addWidget(self.rio_button)
+        self.filter_dropdown.currentIndexChanged.connect(self.on_filter_changed)
 
         # Navigation buttons
         navigation_layout = QHBoxLayout()
@@ -183,9 +207,9 @@ class FilterScreen(QWidget):
 
         layout.addWidget(title)
         layout.addWidget(instructions)
+        layout.addWidget(self.filter_dropdown)
         layout.addWidget(self.preview, stretch=1)
         layout.addWidget(self.selection_label)
-        layout.addLayout(filter_layout)
         layout.addLayout(navigation_layout)
 
         self.setLayout(layout)
@@ -198,6 +222,11 @@ class FilterScreen(QWidget):
 
         display_name = filter_name.capitalize()
         self.selection_label.setText(f"Selected: {display_name}")
+
+    def on_filter_changed(self, index):
+        filter_name = self.filter_dropdown.itemData(index)
+
+        self.set_filter(filter_name)
 
     def update_preview(self):
         if self.camera is None:
