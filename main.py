@@ -32,7 +32,7 @@ BASE_DIR = Path(__file__).resolve().parent
 WALLPAPER_PATH = os.path.join(BASE_DIR, "assets", "wallpaper.jpg")
 SECONDARY_WALLPAPER_PATH = os.path.join(BASE_DIR, "assets", "wallpaper2.jpg")
 PHOTO_DIRECTORY = BASE_DIR / "photos"
-GALLERY_URL = "hhttps://big-dave-s-y2-k-party-website.vercel.app/photo-gallery"
+GALLERY_URL = "https://big-dave-s-y2-k-party-website.vercel.app/photo-gallery"
 
 PREVIEW_WIDTH = 1280
 PREVIEW_HEIGHT = 720
