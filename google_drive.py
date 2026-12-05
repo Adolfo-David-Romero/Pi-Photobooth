@@ -36,7 +36,7 @@ def authenticate():
 
         flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS_FILE), SCOPES)
 
-        creds = flow.run_local_server(port=0)
+        creds = flow.run_local_server(port=0, prompt="consent")
 
     TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
     TOKEN_FILE.write_text(creds.to_json())

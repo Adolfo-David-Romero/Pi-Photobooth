@@ -5,6 +5,7 @@ from datetime import datetime
 from picamera2 import Picamera2
 from libcamera import controls
 from PIL import Image
+from filters import apply_filter
 
 from PyQt6.QtWidgets import (
     QApplication,
@@ -111,6 +112,134 @@ class WelcomeScreen(QWidget):
 
 
 # ----------------------------------
+# Filter Selection Screen
+# ----------------------------------
+
+
+class FilterScreen(QWidget):
+
+    def __init__(self, camera, continue_callback, back_callback):
+        super().__init__()
+
+        self.camera = camera
+        self.continue_callback = continue_callback
+        self.back_callback = back_callback
+        self.selected_filter = "original"
+
+        layout = QVBoxLayout()
+        layout.setContentsMargins(40, 25, 40, 25)
+        layout.setSpacing(15)
+
+        title = QLabel("Choose Your Filter")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setFont(QFont("Arial", 32, QFont.Weight.Bold))
+
+        instructions = QLabel("Pick a look for your photo!")
+        instructions.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        instructions.setFont(QFont("Arial", 16))
+
+        self.preview = QLabel("Camera preview")
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview.setMinimumSize(400, 300)
+        self.preview.setStyleSheet("""
+            background-color: #333333;
+            border: 2px solid #666666;
+            border-radius: 15px;
+        """)
+
+        self.selection_label = QLabel("Selected: Original")
+        self.selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.selection_label.setFont(QFont("Arial", 18, QFont.Weight.Bold))
+
+        # Filter buttons
+        filter_layout = QHBoxLayout()
+        filter_layout.setSpacing(20)
+
+        self.original_button = QPushButton("ORIGINAL")
+        self.original_button.setMinimumSize(200, 75)
+        self.original_button.clicked.connect(lambda: self.set_filter("original"))
+
+        self.rio_button = QPushButton("RIO")
+        self.rio_button.setMinimumSize(200, 75)
+        self.rio_button.clicked.connect(lambda: self.set_filter("rio"))
+
+        filter_layout.addWidget(self.original_button)
+        filter_layout.addWidget(self.rio_button)
+
+        # Navigation buttons
+        navigation_layout = QHBoxLayout()
+        navigation_layout.setSpacing(20)
+
+        back_button = QPushButton("BACK")
+        back_button.setMinimumSize(180, 75)
+        back_button.clicked.connect(back_callback)
+
+        continue_button = QPushButton("CONTINUE")
+        continue_button.setMinimumSize(250, 75)
+        continue_button.clicked.connect(self.continue_callback)
+
+        navigation_layout.addWidget(back_button)
+        navigation_layout.addWidget(continue_button)
+
+        layout.addWidget(title)
+        layout.addWidget(instructions)
+        layout.addWidget(self.preview, stretch=1)
+        layout.addWidget(self.selection_label)
+        layout.addLayout(filter_layout)
+        layout.addLayout(navigation_layout)
+
+        self.setLayout(layout)
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.update_preview)
+
+    def set_filter(self, filter_name):
+        self.selected_filter = filter_name
+
+        display_name = filter_name.capitalize()
+        self.selection_label.setText(f"Selected: {display_name}")
+
+    def update_preview(self):
+        if self.camera is None:
+            return
+
+        try:
+            frame = self.camera.capture_array("main")
+
+            image = Image.fromarray(frame)
+            image = apply_filter(image, self.selected_filter)
+            image = image.convert("RGB")
+
+            width, height = image.size
+            image_data = image.tobytes()
+
+            qimage = QImage(
+                image_data, width, height, width * 3, QImage.Format.Format_RGB888
+            ).copy()
+
+            pixmap = QPixmap.fromImage(qimage)
+
+            scaled_pixmap = pixmap.scaled(
+                self.preview.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+
+            self.preview.setPixmap(scaled_pixmap)
+
+        except Exception as error:
+            print("Filter preview error:", error)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.timer.start(100)
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+
+# ----------------------------------
 # Camera Screen
 # ----------------------------------
 
@@ -122,6 +251,8 @@ class CameraScreen(QWidget):
         super().__init__()
 
         self.camera = camera
+
+        self.selected_filter = "original"
 
         layout = QVBoxLayout()
         layout.setContentsMargins(40, 30, 40, 30)
@@ -172,11 +303,23 @@ class CameraScreen(QWidget):
         layout.addLayout(button_layout)
 
         self.setLayout(layout)
+        # test
 
         # Update camera preview approximately 30 times/sec
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_preview)
+
+    # ----------------------------------
+    # Show / Hide Camera Preview
+    # ----------------------------------
+
+    def showEvent(self, event):
+        super().showEvent(event)
         self.timer.start(33)
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
 
     # ----------------------------------
     # Update Live Preview
@@ -190,13 +333,18 @@ class CameraScreen(QWidget):
         try:
             frame = self.camera.capture_array("main")
 
-            height, width, channels = frame.shape
+            image = Image.fromarray(frame)
+            image = apply_filter(image, self.selected_filter)
+            image = image.convert("RGB")
 
-            image = QImage(
-                frame.data, width, height, width * channels, QImage.Format.Format_RGB888
+            width, height = image.size
+            image_data = image.tobytes()
+
+            qimage = QImage(
+                image_data, width, height, width * 3, QImage.Format.Format_RGB888
             ).copy()
 
-            pixmap = QPixmap.fromImage(image)
+            pixmap = QPixmap.fromImage(qimage)
 
             scaled_pixmap = pixmap.scaled(
                 self.preview.size(),
@@ -207,7 +355,7 @@ class CameraScreen(QWidget):
             self.preview.setPixmap(scaled_pixmap)
 
         except Exception as error:
-            print("Preview error:", error)
+            print("Camera preview error:", error)
 
     # ----------------------------------
     # Capture Photo
@@ -235,6 +383,10 @@ class CameraScreen(QWidget):
 
             # Save image
             image = Image.fromarray(frame)
+
+            # Apply selected filter
+            image = apply_filter(image, self.selected_filter)
+
             image.save(filepath, quality=95)
 
             # Upload photo to Google Drive in the background
@@ -318,9 +470,14 @@ class Photobooth(QMainWindow):
 
         self.welcome_screen = WelcomeScreen(self.start_photobooth)
 
-        self.camera_screen = CameraScreen(self.return_home, self.camera)
+        self.filter_screen = FilterScreen(
+            self.camera, self.continue_to_camera, self.return_home
+        )
+
+        self.camera_screen = CameraScreen(self.return_to_filters, self.camera)
 
         self.screens.addWidget(self.welcome_screen)
+        self.screens.addWidget(self.filter_screen)
         self.screens.addWidget(self.camera_screen)
 
         self.setCentralWidget(self.screens)
@@ -335,11 +492,18 @@ class Photobooth(QMainWindow):
     # ----------------------------------
 
     def start_photobooth(self):
+        self.screens.setCurrentWidget(self.filter_screen)
+
+    def continue_to_camera(self):
+        # Pass the selected filter to the camera screen
+        self.camera_screen.selected_filter = self.filter_screen.selected_filter
 
         self.screens.setCurrentWidget(self.camera_screen)
 
-    def return_home(self):
+    def return_to_filters(self):
+        self.screens.setCurrentWidget(self.filter_screen)
 
+    def return_home(self):
         self.screens.setCurrentWidget(self.welcome_screen)
 
     # ----------------------------------
